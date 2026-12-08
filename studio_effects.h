@@ -5,3 +5,7 @@
 
 void mode_studio_vu(void);
 void mode_sky_lightning(void);
+void mode_band_chase(void);
+void mode_interlace(void);
+void mode_sparkle_field(void);
+void mode_comet_star(void);

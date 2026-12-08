@@ -39,7 +39,8 @@ jobs:
           import manifest
           found = [(i, d.split("@")[0]) for i, d in manifest.usermod_effects(open("studio_effects.cpp").read())]
           print(found)
-          assert found == [(240, "Studio VU"), (241, "Sky Lightning")], found
+          assert found == [(240, "Studio VU"), (241, "Sky Lightning"), (242, "Band Chase"), (243, "Interlace"),
+                           (244, "Sparkle Field"), (245, "Comet Star")], found
           assert [i for i, _ in found] == sorted(i for i, _ in found), "ids must ascend"
           PY
       - name: Install Emscripten

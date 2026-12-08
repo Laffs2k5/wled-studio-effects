@@ -17,6 +17,10 @@ the id keep working across firmware builds.
 |---|---|---|
 | 240 | **Studio VU** | A classic VU meter on the mic: a bar grows from the segment's start with the volume, coloured by position from Low through Mid to High (green, yellow, red by default). It rises at once, falls at an adjustable rate, and a peak dot holds before it drops. Two segments running it on the same sound stay in step. |
 | 241 | **Sky Lightning** | Lightning as it looks on a cloudy sky: a strike's light spreads outwards from a spot, flickers in a few return strokes, then leaves an afterglow that fades slowly, brightest where the flash was. Overlay mode draws no base, for a layer over another segment (blend mode Screen or Lighten); On sound makes loud sounds set off the strikes. |
+| 242 | **Band Chase** | Two coloured bands on opposite sides of the segment glide round it together, the background in the gaps. Made for a strip that loops round a room. |
+| 243 | **Interlace** | Groups of LEDs crawl along: odd LEDs one colour, even LEDs another, and the two swap now and then. Between the groups a short gap blinks odd and even LEDs in a third colour, at its own rate, so the pattern seems alive. Swaps from hard to soft. |
+| 244 | **Sparkle Field** | A soft, slowly drifting base of two colours, with many sparkles flaring up at random spots and fading. |
+| 245 | **Comet Star** | A bright star laps the segment over a dim two-colour base, its tail leaving glitter behind; now and then it flares. |
 
 Plus one usermod that isn't an effect:
 
@@ -70,6 +74,42 @@ POST /json/state
   (30). Spot, Size, Lean and Flicker stay random as without it. Without a mic it follows WLED's
   sound simulation.
 - Colours Flash (white if black), Base (the sky between strikes), Afterglow (a cool white if black).
+
+**Band Chase** (`1`: 1D)
+- Speed: one lap in 2 min (0) down to 5 s (255).
+- Length: each band's share of half the segment; 255 leaves no gap.
+- Softness: the edges, from a 1-LED fade up to an eighth of the segment.
+- Colours Band 1, Band 2, Background. Reverse the segment to run the other way.
+
+**Interlace** (`1`: 1D)
+- Speed: the crawl, in whole steps: still at 0, else 0.25 to 20 LEDs a second.
+- Swap: how often a group's two colours change places: never at 0, else every 20 s down to 0.3 s.
+- Gap swap: the same for the gap (odd LEDs lit, then even LEDs). A rate different from Swap gives
+  the "living" look.
+- Softness: from an instant swap (0) to a fade over the whole period (255). The fade dips in
+  brightness halfway, so two colours don't pass through a muddy mix.
+- Group: LEDs in a group, 1-31.
+- Gap +1, Gap +2, Gap +4: LEDs between the groups, 0-7, added up.
+- Colours 1 and 2 (odd and even LEDs), Gap (black: the gap stays dark).
+
+**Sparkle Field** (`1`: 1D)
+- Drift: how fast the base moves; still at 0, up to 10 LEDs a second.
+- Amount: how many sparkles; none at 0, up to about 30 a second per 100 LEDs.
+- Base: the base's brightness.
+- Life: how long a sparkle lasts, 0.2 to 4 s (a quick rise, a slower fade).
+- Waves: pairs of Base 1 and Base 2 round the segment, as broad lobes with a short dark dip
+  between them (never a mix of the two); 0 is Base 1 alone.
+- Overlay: no base, for a layer over another segment (blend mode Screen or Lighten).
+- Colours Base 1, Base 2, Sparkle (gold if black).
+
+**Comet Star** (`1`: 1D)
+- Speed: one lap in 60 s (0) down to 3 s (255).
+- Tail: 2 LEDs up to half the segment.
+- Base: the base's brightness.
+- Glitter: how much the tail leaves behind, twinkling as it fades; none at 0.
+- Waves: as in Sparkle Field.
+- Flare: every 6 to 16 s, at random, the star swells, brightens and throws sparks.
+- Colours Star (gold if black), Base 1, Base 2. Reverse the segment to run the other way.
 
 ## Use
 

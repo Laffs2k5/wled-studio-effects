@@ -19,6 +19,22 @@ constexpr uint8_t kSkyLightningId = 241;
 const char kSkyLightningData[] PROGMEM =
     "Sky Lightning@Strikes,Size,Afterglow,Flicker,Lean,Overlay,On sound;Flash,Base,Afterglow;;1;sx=96,ix=160,c1=128,c2=128,c3=16";
 
+constexpr uint8_t kBandChaseId = 242;
+const char kBandChaseData[] PROGMEM =
+    "Band Chase@Speed,Length,Softness;Band 1,Band 2,Background;;1;sx=128,ix=172,c1=40";
+
+constexpr uint8_t kInterlaceId = 243;
+const char kInterlaceData[] PROGMEM =
+    "Interlace@Speed,Swap,Gap swap,Softness,Group,Gap +1,Gap +2,Gap +4;Colour 1,Colour 2,Gap;;1;sx=96,ix=96,c1=150,c2=96,c3=7,o1=1,o2=1";
+
+constexpr uint8_t kSparkleFieldId = 244;
+const char kSparkleFieldData[] PROGMEM =
+    "Sparkle Field@Drift,Amount,Base,Life,Waves,Overlay;Base 1,Base 2,Sparkle;;1;sx=48,ix=128,c1=96,c2=128,c3=3";
+
+constexpr uint8_t kCometStarId = 245;
+const char kCometStarData[] PROGMEM =
+    "Comet Star@Speed,Tail,Base,Glitter,Waves,Flare;Star,Base 1,Base 2;;1;sx=96,ix=64,c1=64,c2=128,c3=3,o1=1";
+
 // The placeholder name must contain "RSVD" (hidden by WLED's UI) and must not be empty.
 const char kPadName[] PROGMEM = "RSVD";
 void mode_pad(void) { SEGMENT.fill(SEGCOLOR(0)); }
@@ -41,6 +57,10 @@ class StudioEffects : public Usermod {
     registered_ = 0;
     if (add_fixed(kStudioVuId, &mode_studio_vu, kStudioVuData)) registered_++;
     if (add_fixed(kSkyLightningId, &mode_sky_lightning, kSkyLightningData)) registered_++;
+    if (add_fixed(kBandChaseId, &mode_band_chase, kBandChaseData)) registered_++;
+    if (add_fixed(kInterlaceId, &mode_interlace, kInterlaceData)) registered_++;
+    if (add_fixed(kSparkleFieldId, &mode_sparkle_field, kSparkleFieldData)) registered_++;
+    if (add_fixed(kCometStarId, &mode_comet_star, kCometStarData)) registered_++;
   }
 
   void loop() override {}  // WLED's Usermod requires it
@@ -49,7 +69,7 @@ class StudioEffects : public Usermod {
     JsonObject user = root["u"];
     if (user.isNull()) user = root.createNestedObject("u");
     JsonArray arr = user.createNestedArray(F("Studio effects"));
-    arr.add(String(registered_) + " of 2 registered");
+    arr.add(String(registered_) + " of 6 registered");
   }
 
  private:

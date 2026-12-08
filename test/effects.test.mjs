@@ -27,10 +27,11 @@ async function effect(id, len, settings = {}) {
   return { m, names, frame };
 }
 
-test("both effects sit at their fixed ids, behind hidden placeholders", async () => {
+test("the effects sit at their fixed ids, behind hidden placeholders", async () => {
   const { m, names } = await effect(240, 10);
   assert.equal(names[240], "Studio VU");
   assert.equal(names[241], "Sky Lightning");
+  assert.deepEqual(names.slice(242, 246), ["Band Chase", "Interlace", "Sparkle Field", "Comet Star"]);
   // landed at its fixed id, padded below with placeholders (not appended at the first free slot);
   // a virtual WLED (the real engine) also has WLED's own gaps further down
   assert.equal(names[239], "RSVD");
@@ -270,4 +271,157 @@ test("sky: On sound keeps the random spot and lean", async () => {
   }
   assert.ok(centres.size >= 4, `centres ${[...centres]}`);
   assert.ok(leans.size >= 3, `leans ${[...leans]}`);
+});
+
+// --- Band Chase ----------------------------------------------------------------------------
+
+const RED = 0x00ff0000, GREEN = 0x0000ff00, GOLD = 0x00ffa000;
+const band = (settings = {}) => effect(242, 200, { sx: 128, ix: 172, c1: 40, col0: RED, col1: GREEN, col2: 0, ...settings });
+const count = (px, c) => px.filter((p) => p === c).length;
+const firstOf = (px, c) => px.indexOf(c);
+
+test("band: two bands opposite each other, the background between, gliding forwards", async () => {
+  const { frame } = await band({ c1: 0, ix: 128 });   // hard edges, each band a quarter of the loop
+  const px = frame(0);
+  assert.ok(Math.abs(count(px, RED) - 50) <= 1, `red ${count(px, RED)}`);
+  assert.ok(Math.abs(count(px, GREEN) - 50) <= 1, `green ${count(px, GREEN)}`);
+  assert.equal(firstOf(px, GREEN) - firstOf(px, RED), 100);   // half the loop apart
+  // Speed 128: a lap in about 24 s, so 1.2 s moves the bands about 10 LEDs forwards
+  let t = 0, later;
+  while (t < 1200) later = frame((t += 20));
+  const moved = firstOf(later, RED) - firstOf(px, RED);
+  assert.ok(moved >= 8 && moved <= 12, `moved ${moved}`);
+});
+
+test("band: Length 255 leaves no gap; Softness fades the edges", async () => {
+  const full = await band({ ix: 255, c1: 0 });
+  assert.equal(count(full.frame(0), 0), 0);
+  const soft = await band({ c1: 255 });
+  const px = soft.frame(0);
+  const mixed = px.filter((c) => c !== RED && c !== GREEN && c !== 0).length;
+  assert.ok(mixed > 20, `soft edges: ${mixed} LEDs in between`);
+});
+
+// --- Interlace -----------------------------------------------------------------------------
+
+const inter = (settings = {}) => effect(243, 100, { sx: 0, ix: 0, c1: 0, c2: 0, c3: 7, o1: 1, o2: 1, o3: 0, col0: RED, col1: GREEN, col2: GOLD, ...settings });
+const letters = (px) => px.map((c) => (c === RED ? "R" : c === GREEN ? "G" : c === GOLD ? "Y" : c === 0 ? "." : "~")).join("");
+// a clock that keeps running between calls: at(until) runs frames every 20 ms up to that time
+function clock(frame) { let t = -20, px; return (until) => { while (t < until) px = frame((t += 20)); return px; }; }
+
+test("interlace: groups of odd and even colours, a gap between with its odd LEDs lit", async () => {
+  const { frame } = await inter();
+  assert.equal(letters(frame(0)).slice(0, 20), "RGRGRGRY.YRGRGRGRY.Y");
+});
+
+test("interlace: Group and the Gap boxes set the pattern; a black Gap colour stays dark", async () => {
+  const a = await inter({ c3: 3, o1: 0, o2: 0, o3: 1 });   // groups of 3, a gap of 4
+  assert.equal(letters(a.frame(0)).slice(0, 14), "RGRY.Y.RGRY.Y.");
+  const b = await inter({ o1: 0, o2: 0 });                   // no gap
+  assert.equal(letters(b.frame(0)).slice(0, 8), "RGRGRGRR");
+  const c = await inter({ col2: 0 });
+  assert.equal(letters(c.frame(0)).slice(0, 10), "RGRGRGR...");
+});
+
+test("interlace: the group and the gap swap at their own rates, hard at Softness 0", async () => {
+  // Swap 255: every 0.3 s; Gap swap 0: never
+  const { frame } = await inter({ ix: 255 });
+  const at = clock(frame);
+  assert.equal(letters(at(200)).slice(0, 10), "RGRGRGRY.Y");
+  assert.equal(letters(at(400)).slice(0, 10), "GRGRGRGY.Y");
+  const g = await inter({ c1: 255 });
+  assert.equal(letters(clock(g.frame)(400)).slice(0, 10), "RGRGRGR.Y.");
+});
+
+test("interlace: Softness fades a swap in, through a dimmer mix", async () => {
+  const { frame } = await inter({ ix: 255, c2: 255 });   // the fade fills the whole 0.3 s
+  const px = clock(frame)(160);
+  assert.equal(letters(px)[0], "~");
+  const [r, g] = rgb(px[0]);
+  assert.ok(r > 0 && g > 0 && r + g < 255, `a dim mix: ${rgb(px[0])}`);
+});
+
+test("interlace: it crawls forwards in whole steps", async () => {
+  const { frame } = await inter({ sx: 255 });   // 20 LEDs a second
+  assert.equal(letters(clock(frame)(100)).slice(0, 12), ".YRGRGRGRY.Y");   // two steps on
+});
+
+// --- Sparkle Field -------------------------------------------------------------------------
+
+const field = (settings = {}) => effect(244, 200, { sx: 0, ix: 128, c1: 255, c2: 128, c3: 2, o1: 0, col0: RED, col1: GREEN, col2: GOLD, ...settings });
+const goldish = (c) => { const [r, g, b] = rgb(c); return r > 150 && g > 80 && b < 40; };
+
+test("field: Waves pairs of the two colours, lobes with dark dips between, no mixed colour", async () => {
+  const { frame } = await field({ ix: 0 });
+  const px = frame(0);
+  assert.equal(px[0], RED);
+  assert.equal(px[50], GREEN);    // two waves on 200 LEDs: green a quarter of the way round
+  assert.equal(px[100], RED);
+  assert.ok(px.every((c) => { const [r, g] = rgb(c); return r === 0 || g === 0; }), "never red and green at once");
+  assert.ok(px.some((c) => c === 0), "dark dips");
+});
+
+test("field: Base scales the base", async () => {
+  const { frame } = await field({ ix: 0, c1: 128 });
+  assert.deepEqual(rgb(frame(0)[0]), [128, 0, 0]);
+});
+
+test("field: sparkles flare at random spots, many at once, more with Amount", async () => {
+  const sparks = async (ix) => {
+    const { frame } = await field({ ix, o1: 1 });   // Overlay: only the sparkles show
+    let n = 0, spots = new Set();
+    for (let t = 0; t <= 5000; t += 20) {
+      const px = frame(t);
+      if (t % 1000 === 0) n += px.filter((c) => c !== 0).length;
+      px.forEach((c, i) => goldish(c) && spots.add(i));
+    }
+    return { n, spots: spots.size };
+  };
+  assert.equal((await sparks(0)).n, 0);
+  const some = await sparks(128), lots = await sparks(255);
+  assert.ok(some.spots > 10, `${some.spots} spots`);
+  assert.ok(lots.n > some.n * 3, `${some.n} -> ${lots.n}`);
+});
+
+// --- Comet Star ----------------------------------------------------------------------------
+
+const star = (settings = {}) => effect(245, 200, { sx: 255, ix: 64, c1: 64, c2: 0, c3: 0, o1: 0, col0: GOLD, col1: RED, col2: GREEN, ...settings });
+const peakAt = (px) => { const b = px.map(brightness); return b.indexOf(Math.max(...b)); };
+
+test("star: a bright head over the dim base, moving forwards with a tail behind it", async () => {
+  const { frame } = await star();
+  const at = clock(frame);
+  const px0 = at(500);
+  const head = peakAt(px0);
+  assert.ok(brightness(px0[head]) > 400);
+  const px1 = at(1000);
+  const moved = (peakAt(px1) - head + 200) % 200;   // a lap in 3 s: about 33 LEDs in 0.5 s
+  assert.ok(moved > 25 && moved < 40, `moved ${moved}`);
+  const behind = brightness(px1[(peakAt(px1) - 10 + 200) % 200]);
+  const ahead = brightness(px1[(peakAt(px1) + 10) % 200]);
+  assert.ok(behind > ahead + 50, `tail behind ${behind}, ahead ${ahead}`);
+});
+
+test("star: Glitter leaves twinkles in the tail's wake", async () => {
+  const lit = async (c2) => {
+    const { frame } = await star({ c2, c1: 0 });   // no base; the tail is about 27 LEDs
+    const px = clock(frame)(1500);
+    const head = peakAt(px);
+    // behind the tail (more than 32 LEDs behind the head), and not just ahead of it
+    return px.filter((c, i) => { const behind = (head - i + 200) % 200; return c !== 0 && behind > 32 && behind < 190; }).length;
+  };
+  assert.equal(await lit(0), 0);
+  assert.ok((await lit(255)) > 5);
+});
+
+test("star: Flare swells the head now and then", async () => {
+  const width = (px) => px.filter((c) => brightness(c) > 500).length;
+  const calm = await star({ c2: 0, c1: 0 });
+  const flare = await star({ c2: 0, c1: 0, o1: 1 });
+  let maxCalm = 0, maxFlare = 0;
+  for (let t = 0; t <= 20000; t += 20) {
+    maxCalm = Math.max(maxCalm, width(calm.frame(t)));
+    maxFlare = Math.max(maxFlare, width(flare.frame(t)));
+  }
+  assert.ok(maxFlare > maxCalm + 2, `calm ${maxCalm}, flare ${maxFlare}`);
 });

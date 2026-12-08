@@ -55,11 +55,13 @@ jobs:
           assert gate["passed"], gate
           fx = {e["id"]: e for e in json.load(open("gate/custom/effects.json"))["effects"]}
           assert fx[240]["name"] == "Studio VU" and fx[241]["name"] == "Sky Lightning", (fx.get(240), fx.get(241))
+          assert [fx[i]["name"] for i in range(242, 246)] == ["Band Chase", "Interlace", "Sparkle Field", "Comet Star"], \
+              [fx.get(i) for i in range(242, 246)]
           assert fx[240]["meta"].startswith("Sensitivity,Fall,Peak hold"), fx[240]
           assert all(fx[i]["name"] == "RSVD" for i in range(220, 240)), "padding below 240"
           assert [i for i in range(220) if fx[i]["name"] == "RSVD"] == [142, 169, 170, 171], "the stock list"
           size = json.load(open("gate/custom/build-report.json"))["firmware_size"]
-          print(f"gate passed; {len(fx)} effects; Studio VU 240, Sky Lightning 241; image {size} bytes")
+          print(f"gate passed; {len(fx)} effects; ours at 240-245; image {size} bytes")
           PY
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
