@@ -29,7 +29,7 @@ const char kInterlaceData[] PROGMEM =
 
 constexpr uint8_t kSparkleFieldId = 244;
 const char kSparkleFieldData[] PROGMEM =
-    "Sparkle Field@Drift,Amount,Base,Life,Waves,Overlay;Base 1,Base 2,Sparkle;;1;sx=48,ix=128,c1=96,c2=128,c3=3";
+    "Sparkle Field@Drift,Amount,Base,Life,Waves,Overlay,Dim too;Base 1,Base 2,Sparkle;;1;sx=48,ix=128,c1=96,c2=128,c3=3";
 
 constexpr uint8_t kCometStarId = 245;
 const char kCometStarData[] PROGMEM =

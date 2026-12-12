@@ -100,6 +100,8 @@ POST /json/state
 - Waves: pairs of Base 1 and Base 2 round the segment, as broad lobes with a short dark dip
   between them (never a mix of the two); 0 is Base 1 alone.
 - Overlay: no base, for a layer over another segment (blend mode Screen or Lighten).
+- Dim too: about half the sparkles dim the base towards dark and back instead of flaring up, so the
+  field twinkles both ways (off by default).
 - Colours Base 1, Base 2, Sparkle (gold if black).
 
 **Comet Star** (`1`: 1D)

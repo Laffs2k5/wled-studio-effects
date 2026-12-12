@@ -383,6 +383,24 @@ test("field: sparkles flare at random spots, many at once, more with Amount", as
   assert.ok(lots.n > some.n * 3, `${some.n} -> ${lots.n}`);
 });
 
+test("field: Dim too: some sparkles dim the base instead, off by default", async () => {
+  const dims = async (o2) => {
+    const { frame } = await field({ ix: 255, c3: 0, o2, col1: RED });   // a plain red base
+    let dark = 0, bright = 0;
+    for (let t = 0; t <= 3000; t += 20) {
+      for (const c of frame(t)) {
+        const [r, g] = rgb(c);
+        if (g > 0) bright++;          // towards gold
+        else if (r < 200) dark++;     // red, dimmed
+      }
+    }
+    return { dark, bright };
+  };
+  const off = await dims(0), on = await dims(1);
+  assert.equal(off.dark, 0);
+  assert.ok(on.dark > 100 && on.bright > 100, `dim ${on.dark}, bright ${on.bright}`);
+});
+
 // --- Comet Star ----------------------------------------------------------------------------
 
 const star = (settings = {}) => effect(245, 200, { sx: 255, ix: 64, c1: 64, c2: 0, c3: 0, o1: 0, col0: GOLD, col1: RED, col2: GREEN, ...settings });

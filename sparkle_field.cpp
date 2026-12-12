@@ -6,7 +6,8 @@
 // sparkles: none at 0, up to about 30 a second per 100 LEDs), Base (its brightness), Life (how
 // long a sparkle lasts, 0.2 to 4 s), Waves (pairs of Base 1 and Base 2 round the segment, 1-31;
 // 0 is Base 1 alone), Overlay (no base: for a layer over another segment, with the blend mode
-// Screen or Lighten).
+// Screen or Lighten), Dim too (about half the sparkles dim the base towards dark and back
+// instead of flaring up: a field that twinkles both ways).
 // Colours: Base 1, Base 2, Sparkle (gold if black).
 #include <string.h>
 #include "studio_util.h"
@@ -16,6 +17,7 @@ using namespace studio;
 namespace {
 
 constexpr uint16_t kIdle = 0xffff;
+constexpr uint16_t kDark = 0x8000;   // flag on a sparkle's age: it dims instead (ages stay < 4001 ms)
 
 struct FieldState {
   float shift;   // LEDs the base has drifted
@@ -30,7 +32,7 @@ void mode_sparkle_field(void) {
   const size_t bytes = sizeof(FieldState) + sizeof(uint16_t) * len;
   if (!SEGENV.allocateData(bytes)) { SEGMENT.fill(SEGCOLOR(0)); return; }
   FieldState* s = reinterpret_cast<FieldState*>(SEGENV.data);
-  uint16_t* age = reinterpret_cast<uint16_t*>(SEGENV.data + sizeof(FieldState));   // ms, or idle
+  uint16_t* age = reinterpret_cast<uint16_t*>(SEGENV.data + sizeof(FieldState));   // ms (+ kDark), or idle
   if (SEGENV.call == 0) {
     s->shift = 0;
     s->due = 0;
@@ -51,7 +53,7 @@ void mode_sparkle_field(void) {
   while (s->due >= 1.0f && tries++ < 64) {
     s->due -= 1.0f;
     const unsigned i = hw_random16(len);
-    if (age[i] == kIdle) age[i] = 0;
+    if (age[i] == kIdle) age[i] = (SEGMENT.check2 && (hw_random8() & 1)) ? kDark : 0;
   }
   if (s->due > 4) s->due = 4;
 
@@ -61,11 +63,12 @@ void mode_sparkle_field(void) {
   for (unsigned i = 0; i < len; i++) {
     uint32_t c = two_tone(i, len, SEGMENT.custom3, -s->shift, a, b);
     if (age[i] != kIdle) {
-      const float t = age[i];
+      const uint16_t dark = age[i] & kDark;
+      const float t = age[i] & ~kDark;
       const float lvl = t < attack ? smooth(t / attack) : powf(1.0f - (t - attack) / (life - attack), 2.0f);
-      c = lerp(c, spark, lvl);
+      c = dark ? scale(c, 1.0f - lvl) : lerp(c, spark, lvl);
       const float next = t + dt;
-      age[i] = next >= life ? kIdle : uint16_t(next);
+      age[i] = next >= life ? kIdle : uint16_t(uint16_t(next) | dark);
     }
     SEGMENT.setPixelColor(i, c);
   }
